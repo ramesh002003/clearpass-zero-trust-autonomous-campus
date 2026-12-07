@@ -1,0 +1,25 @@
+name: Validate ClearPass HA Cluster IaC & SOAR Scripts
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  lint-and-validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install Linters
+        run: |
+          sudo apt-get update && sudo apt-get install -y libxml2-utils
+          pip install ansible flake8 requests
+      - name: Validate XML, Ansible & Python
+        run: |
+          xmllint --noout clearpass-policies/*.xml
+          ansible-playbook --syntax-check ansible-iac/playbooks/provision_clearpass_cluster.yml
+          flake8 secops-soar/ --count --select=E9,F63,F7,F82 --show-source --statistics
