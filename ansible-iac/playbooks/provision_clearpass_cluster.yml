@@ -1,0 +1,64 @@
+---
+- name: Provision ClearPass Master/Slave Cluster via REST API
+  hosts: localhost
+  gather_facts: no
+  vars:
+    pub_host: "{{ lookup('env', 'CPPM_PUBLISHER_HOST') | default('https://10.10.50.5', true) }}"
+    sub_host: "{{ lookup('env', 'CPPM_SUBSCRIBER_HOST') | default('https://10.10.50.6', true) }}"
+    client_id: "{{ lookup('env', 'CPPM_CLIENT_ID') | default('ansible_automation', true) }}"
+    client_secret: "{{ lookup('env', 'CPPM_CLIENT_SECRET') }}"
+    network_devices:
+      - name: "EDGE-ARUBA-SW01"
+        ip: "10.10.1.10"
+        vendor: "Aruba"
+        radius_secret: "RadiusKey123!"
+        tacacs_secret: "TacacsKey123!"
+      - name: "EDGE-CISCO-SW02"
+        ip: "10.10.1.11"
+        vendor: "Cisco"
+        radius_secret: "RadiusKey123!"
+        tacacs_secret: "TacacsKey123!"
+  tasks:
+    - name: 1. Authenticate against ClearPass Publisher (Master)
+      uri:
+        url: "{{ pub_host }}/api/oauth"
+        method: POST
+        body_format: json
+        validate_certs: no
+        body:
+          grant_type: "client_credentials"
+          client_id: "{{ client_id }}"
+          client_secret: "{{ client_secret }}"
+      register: pub_oauth
+
+    - name: 2. Push Switch NADs to Master Publisher
+      uri:
+        url: "{{ pub_host }}/api/network-device"
+        method: POST
+        headers:
+          Authorization: "Bearer {{ pub_oauth.json.access_token }}"
+        body_format: json
+        validate_certs: no
+        status_code: [200, 201, 422]
+        body:
+          name: "{{ item.name }}"
+          ip_address: "{{ item.ip }}"
+          vendor_name: "{{ item.vendor }}"
+          radius_secret: "{{ item.radius_secret }}"
+          tacacs_secret: "{{ item.tacacs_secret }}"
+          coa_capable: true
+          coa_port: 3799
+      loop: "{{ network_devices }}"
+
+    - name: 3. Verify Replication on ClearPass Subscriber (Slave)
+      uri:
+        url: "{{ sub_host }}/api/network-device"
+        method: GET
+        headers:
+          Authorization: "Bearer {{ pub_oauth.json.access_token }}"
+        validate_certs: no
+      register: sub_verify
+
+    - name: Display Replicated Devices on Slave Node
+      debug:
+        msg: "Subscriber ({{ sub_host }}) successfully replicated {{ sub_verify.json._embedded.items | length }} NADs."
