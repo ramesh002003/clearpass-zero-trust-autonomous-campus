@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<TipsContents xmlns="http://avendasys.com">
+  <TipsHeader exportTime="2026-12-07T00:00:00.000Z" version="6.11"/>
+  <EnforcementProfiles>
+    <EnforcementProfile displayName="Aruba-Quarantine-DUR" name="Aruba-Quarantine-DUR" type="RADIUS">
+      <Rules>
+        <RuleAttribute displayName="Aruba-User-Role" name="Aruba-User-Role" type="Radius:Aruba" value="QUARANTINE-ISOLATED"/>
+        <RuleAttribute displayName="Session-Timeout" name="Session-Timeout" type="Radius:IETF" value="300"/>
+      </Rules>
+    </EnforcementProfile>
+    <EnforcementProfile displayName="TACACS-Tier1-Helpdesk" name="TACACS-Tier1-Helpdesk" type="TACACS">
+      <Rules>
+        <RuleAttribute displayName="Privilege Level" name="priv-lvl" type="Tacacs:Shell" value="15"/>
+        <RuleAttribute displayName="Allowed Commands" name="cmd" type="Tacacs:Command" value="show *; ping *; traceroute *"/>
+      </Rules>
+    </EnforcementProfile>
+  </EnforcementProfiles>
+</TipsContents>
